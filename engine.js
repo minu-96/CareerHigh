@@ -170,11 +170,23 @@ function situOf(s){ return SITU[s.situ]||SITU.none; }
 function situFresh(s){ return s.situN%2===1; } // 사정이 새로 정해진 해
 function planKey(al){ return al?Object.keys(al).filter(k=>al[k]).sort().map(k=>k+al[k]).join():""; }
 /* 같은 계획을 이어 온 해. 0은 새 계획, 1은 둘째 해, 2는 셋째 해 */
-function nextRut(s,al){ return !s.onLeave&&s.lastAllocTrack===s.track&&planKey(al)!==""&&planKey(al)===planKey(s.lastAlloc)?Math.min(RULES.rut.max,(s.rut||0)+1):0; }
-function rutEff(s,k){ return k==="rest"||k==="family"?1:1-RULES.rut.step*Math.max(0,(s.rut||0)-RULES.rut.free); }
+function nextRut(s,al){ return !s.onLeave&&s.lastAllocTrack===s.track&&planKey(al)!==""&&planKey(al)===planKey(s.lastAlloc)?(s.rut||0)+1:0; }
+function rutEff(s,k){ return k==="rest"||k==="family"?1:1-RULES.rut.step*Math.max(0,Math.min(RULES.rut.max,s.rut||0)-RULES.rut.free); }
 function repeatEff(k,i){ const a=k==="family"?RULES.repeatFamily:RULES.repeat; return a[Math.min(a.length-1,i)]; }
 /* i번째 칸(0부터)에 넣은 행동 k의 배율. 행동으로 느는 것에만 곱하고, 드는 돈과 늘어나는 번아웃에는 곱하지 않는다 */
 function actEff(s,k,i){ const m=situOf(s).m[k]; return (m==null?1:m)*repeatEff(k,i)*rutEff(s,k); }
+/* 화면에 적을 사정. 지금 처지에서 고를 수 있는 행동만 적는다 */
+function situName(s,id){ const d=SITU[id]||SITU.none; return s.track==="founder"&&d.biz||d.n; }
+function situText(s,id){
+  const d=SITU[id]||SITU.none, up=[], dn=[]; if(d===SITU.none) return "특별한 일은 없다";
+  const josa=(w,a,b)=>{ const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28?a:b); };
+  for(const a of actionsOf(s)){ const m=d.m[a[0]]; if(m>1) up.push(a[1]); else if(m<1) dn.push(a[1]); if(a[0]==="invest"&&d.luck) up.push("투자 운"); }
+  const list=l=>josa(l.join(", "),"이","가");
+  if(!up.length&&!dn.length) return "지금 하는 일에는 영향이 없다";
+  return (up.length?list(up)+" "+(d.luck?(dn.length?"좋고 ":"좋다"):(dn.length?"잘되고 ":"잘된다")):"")+(dn.length?list(dn)+" 덜 된다":"");
+}
+/* 한 자리까지 내려 적는다. 3.95를 4로 보여 주면 다 찬 줄 안다 */
+function progText(s){ return Math.min(4,Math.floor(s.prog*10+1e-6)/10)+"/4"; }
 function actionsOf(s){ return ACTIONS[s.track].filter(a=>a[0]!=="invest"||s.age>=25).map(a=>[a[0],a[0]==="craft"?opusOf(s):A[a[1]][0],A[a[1]][1]]); }
 
 function commitAlloc(s,alloc){
@@ -634,7 +646,7 @@ function fastForward(s,max){
   while(n<max&&s.phase==="alloc"&&!s.onLeave){
     const al=autoAlloc(s); if(!al) break;
     commitAlloc(s,al); n++;
-    if(s.flashes.length||s.stats.burn>=75||s.stats.money<0) break;
+    if(s.flashes.length||s.stats.burn>=75||s.stats.money<0||situFresh(s)) break;
   }
   const log=s.ffLog; s.ffLog=null; return log;
 }
@@ -678,21 +690,23 @@ function burnOf(s,k,n){
     let x=0;
     if(k==="work"){ x=8; if(has(s,"steel")) x*=0.75; if(perk(s,"night")) x*=0.7; if(s.track==="career"&&s.boss==="overtime") x+=2; }
     else if(k==="study"||k==="fame") x=3; else if(k==="craft") x=4; else if(k==="part") x=5; else if(k==="club") x=2;
-    else if(k==="family"){ x=-6; if(has(s,"workaholic")) x*=0.7; if(perk(s,"calm")) x*=1.4; }
-    else if(k==="rest"){ x=s.age>=45?-12:-15; if(has(s,"workaholic")) x*=0.7; if(perk(s,"calm")) x*=1.4; }
+    else if(k==="family"){ x=-6*actEff(s,k,i); if(has(s,"workaholic")) x*=0.7; if(perk(s,"calm")) x*=1.4; }
+    else if(k==="rest"){ x=(s.age>=45?-12:-15)*actEff(s,k,i); if(has(s,"workaholic")) x*=0.7; if(perk(s,"calm")) x*=1.4; }
     if(x>0&&s.origin==="working") x*=0.9;
     b+=x;
   }
   return b;
 }
-function previewAlloc(s,al){
-  const n=k=>al[k]||0, st=s.stats, o={grade:null,burn:0,life:0,money:0,burnEnd:0,lifeEnd:0,rec:0,notes:[]};
+function previewAlloc(s0,al){
+  const s=Object.assign({},s0,{rut:nextRut(s0,al)}), eff=k=>{ let t=0; for(let i=0;i<(al[k]||0);i++) t+=actEff(s,k,i); return t; };
+  const n=k=>al[k]||0, st=s.stats, o={grade:null,burn:0,life:0,money:0,burnEnd:0,lifeEnd:0,rec:0,notes:[],rut:""};
   if(s.onLeave) return o;
   let burn=st.burn, life=st.life, money=0;
   for(const k in al) burn+=burnOf(s,k,al[k]);
+  if(s.rut){ const less=Math.round((1-rutEff(s,"work"))*100); burn-=RULES.rut.burn; o.rut=(s.rut+1)+"년째 같은 계획: "+(less?less+"% 덜 는다, ":"")+"번아웃 -"+RULES.rut.burn; }
   burn=Math.max(0,Math.min(100,burn));
   if(perk(s,"multi")) burn+=6;
-  for(let i=0;i<n("family");i++){ let g=Math.max(1,8*(1-life/120)); if(perk(s,"family")) g*=2; if(perk(s,"calm")) g*=1.4; if(has(s,"workaholic")) g*=0.7; life+=g; }
+  for(let i=0;i<n("family");i++){ let g=Math.max(1,8*(1-life/120)); if(perk(s,"family")) g*=2; if(perk(s,"calm")) g*=1.4; if(has(s,"workaholic")) g*=0.7; life+=g*actEff(s,"family",i); }
   if(life>35) life-=4+(life-35)/12-(s.flags.married||s.flags.pet?1.5:0);
   if(working(s)&&n("work")>=3) life-=3;
   if(burn>=70) life-=3;
@@ -701,14 +715,14 @@ function previewAlloc(s,al){
   let rec=s.age<40?5:s.age<50?3:1; if(perk(s,"body")) rec+=5; if(life>=60) rec+=3; if(life<40) rec-=7; if(life<20) rec-=3;
   o.rec=rec; burn=Math.max(0,Math.min(100,burn-rec));
   if(s.track==="career"||s.track==="founder"){
-    let perf=n("work")*10*(0.5+st.skill/100); if(s.track==="career") perf-=3*n("fame");
+    let perf=eff("work")*10*(0.5+st.skill/100); if(s.track==="career") perf-=3*n("fame");
     if(s.track==="career") perf*=(s.boss==="credit"?0.85:s.boss==="overtime"?1.1:1)*(perk(s,"calm")?0.9:1)*(perk(s,"loyal")&&s.counters.tenure>=5?1.15:1);
     perf=Math.round(perf*eraMult(s)+st.rep/10);
     o.grade=RULES.grade.find(x=>perf>=x[1])[0];
   }
-  money+=300*n("part")-100*n("network");
+  money+=Math.round(300*eff("part"))-100*n("network");
   if(s.track==="career"){ const rate=0.3+(has(s,"thrift")?0.05:0)+(perk(s,"frugal")?0.08:0)+(s.flags.married?0.05:0); money+=Math.round(s.salary*rate); }
-  else if(s.track==="free") money+=Math.round(n("work")*(st.skill*12+st.fame*15+st.net*5)*job(s).rate*eraMult(s))-1500;
+  else if(s.track==="free") money+=Math.round(eff("work")*(st.skill*12+st.fame*15+st.net*5)*job(s).rate*eraMult(s))-1500;
   else if(s.track==="rest") money-=400;
   if(s.track!=="school") money-=s.kids.filter(b=>s.age-b<22).length*600;
   if(s.track==="founder") o.notes.push("사업 손익은 결산 때 정해진다");
@@ -758,7 +772,7 @@ function goalProgress(s,id){
     case "marry": return {text:s.flags.partner?"연애 중이다. 가족·일상에 칸을 쓰면 사건이 온다":"가족·일상, 연애·친구에 칸을 쓰면 인연이 온다"};
     case "kid2": return {now:s.kids.length,need:2,text:"아이 "+s.kids.length+"/2"};
     case "nw10": return {now:nw,need:100000,text:"순자산 "+won(nw)+" / 10억"};
-    case "mp1": return {now:s.prog,need:4,text:opusOf(s)+" 진행 "+Math.min(s.prog,4)+"/4, 다 차면 도전"};
+    case "mp1": return {now:s.prog,need:4,text:opusOf(s)+" 진행 "+progText(s)+", 다 차면 도전"};
     case "stage4": return {now:s.track==="career"?s.stage:0,need:4,text:s.track==="career"?"지금 "+s.stage+"단계":"회사에 다녀야 한다"};
     case "found": return {text:"사직서에서 창업을 고르면 된다 ("+won(job(s).cost)+")"};
     case "book": return {text:"명성을 올리면 책이나 방송 제안이 온다"};

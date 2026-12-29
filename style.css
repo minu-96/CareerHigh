@@ -764,3 +764,20 @@ th .yr{display:block;font-size:10px;font-weight:500;color:var(--muted);line-heig
 .fan-card{position:absolute;left:50%;top:6px;margin-left:-59px;transform:translateX(calc(var(--i)*58px)) rotate(calc(var(--i)*9deg));transform-origin:bottom center;transition:transform .25s ease}
 .title-fan:hover .fan-card{transform:translateX(calc(var(--i)*70px)) rotate(calc(var(--i)*12deg)) translateY(-4px)}
 .title-fan:focus-visible{outline:2px solid #ffe14d;outline-offset:6px;border-radius:8px}
+
+/* ---------- 12판: 올해의 사정 ---------- */
+.situ{background:var(--card);border:2px solid var(--ink);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.45}
+.situ p{margin:0}
+.situ b{font-family:var(--f-disp);font-weight:400;font-size:15px}
+.situ .when{display:inline-block;font-size:11.5px;color:var(--muted);min-width:62px}
+.situ .next{color:var(--muted);font-size:12.5px} .situ .next b{font-size:13.5px}
+.pc .mk{align-self:flex-start;font-size:11px;font-weight:700;line-height:1.3;padding:0 5px;border-radius:4px;white-space:nowrap;border:1.5px solid currentColor}
+.pc .mk.up{color:var(--good)} .pc .mk.dn{color:var(--stamp)}
+.slot .pct{font-style:normal;font-weight:400;font-size:10.5px;color:var(--muted);line-height:1}
+.preview .rut{color:var(--stamp);font-weight:600}
+@media (min-width:960px){ .situ{display:flex;flex-wrap:wrap;gap:0 24px} .situ .when{min-width:0;margin-right:4px} }
+/* 칸이 다 차도 화살표와 장수는 또렷하게 */
+.pc:disabled{opacity:1;border-color:color-mix(in oklab,var(--ink) 45%,var(--card));border-top-color:color-mix(in oklab,var(--pc) 60%,var(--card));box-shadow:none}
+.pc:disabled>b,.pc:disabled>small{opacity:.55}
+.pc{min-width:0}
+@media (max-width:520px){ .situ{padding:6px 8px;letter-spacing:-.035em} .situ .when{min-width:56px;font-size:11px} .situ .next{font-size:12px} .handrow{gap:6px} .pc{padding:5px 5px 6px} .pc .mk{font-size:10.5px;padding:0 3px;letter-spacing:-.03em} .pc small{letter-spacing:-.03em} }

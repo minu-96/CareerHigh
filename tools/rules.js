@@ -42,6 +42,13 @@ function after(s,al){ s.age=s.nextPerk=35; s.perks=s.perks||[]; G.commitAlloc(s,
   let g=0,l=0; for(let i=0;i<300;i++){ const q={invest:1,rest:3}, f=r=>after(person({seed:i*7919,lastAlloc:q,lastAllocTrack:'career',rut:r}),q).stats.money-10000, a=f(0), z=f(4); if(a>0){ if(!near(z,a*.4,1)) g++; } else if(z!==a) l++; }
   ok('투자 이익은 줄고 손실은 그대로',g===0&&l===0,[g,l]); }
 
+/* 계획 미리보기가 실제 계산과 맞는지. 사건과 해말 운이 없는 값만 본다 */
+{ let n=0,miss=[]; const plans=[{work:4},{work:2,study:1,rest:1},{work:1,family:2,rest:1},{network:2,fame:1,rest:1},{work:1,craft:2,family:1}];
+  for(const si in G.SITU) for(const al of plans) for(const r of [null,0,3]){ const o={situ:si,rut:r||0,rival:null,stats:{burn:60,life:62,money:10000}}; if(r!=null){ o.lastAlloc=al; o.lastAllocTrack='career'; }
+    const s=person(o), pv=G.previewAlloc(s,al), cards=G.CARDS.splice(0); s.nextPerk=99; G.commitAlloc(s,al); G.CARDS.push(...cards); n++;
+    if(!s.summary||s.summary.grade!==pv.grade||Math.abs(s.stats.burn-pv.burnEnd)>1||Math.abs(s.stats.life-pv.lifeEnd)>1) miss.push([si,al,r,pv.grade,s.summary&&s.summary.grade,pv.burnEnd,s.stats.burn,pv.lifeEnd,s.stats.life]); }
+  ok('미리보기와 실제가 같다 '+n+'가지',!miss.length,miss.slice(0,3)); }
+
 /* 4. 정점의 두 기둥 */
 { const top=(p,o)=>G.ranksNow(person(o))[p];
   const c=(rep,mp)=>top('craft',{mp:mp,stats:{skill:90,rep:rep}}); ok('장인 평판 55',c(55,3)===5&&c(54,3)===4,[c(55,3),c(54,3)]);

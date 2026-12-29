@@ -284,13 +284,17 @@ function tags(s){
 function rail(s){ const logs=s.log.slice(-3).reverse();
   return `<aside class="rail"><button data-act="card" data-i="cur" aria-label="지금 명함 크게 보기">${cardHtml(cardInfoOf(s),{w:298,cls:cardFlip?"reveal":""})}</button>${upcoming(s).length?`<div class="rail-block"><p class="goals-h">다가오는 결정</p>${upcomingHtml(s)}</div>`:""}${goalsBlock(s)}${towerDetail(s)}${logs.length?`<div class="rail-block"><p class="goals-h">최근 수첩</p><ul class="recent-log">${logs.map(l=>`<li class="${l.shame?"shame":""}"><b>${l.age}세</b> ${esc(l.text)}</li>`).join("")}</ul><button class="link" data-act="rec" data-tab="log">수첩 전체 보기</button></div>`:""}${tags(s)}</aside>`; }
 const QUARTER=["1분기","2분기","3분기","4분기","야근"];
-const SHORT={work:"성과↑ 번아웃+8",bizwork:"회사 성과↑ 번아웃+8",gig:"수입↑ 번아웃+8",study:"능력↑ 번아웃+3",prep:"능력↑ 번아웃+3",school:"능력↑ 번아웃+3",network:"인맥+5 현금-100만",fame:"명성↑ 성과-3",invest:"현금 25% 투자",family:"일상↑ 번아웃-6",friends:"일상↑ 번아웃-6",rest:"번아웃-15",part:"현금+300만 번아웃+5",club:"인맥+4 평판+2"};
+const SHORT={work:"성과↑ 번아웃+8",bizwork:"성과↑ 번아웃+8",gig:"수입↑ 번아웃+8",study:"능력↑ 번아웃+3",prep:"능력↑ 번아웃+3",school:"능력↑ 번아웃+3",network:"인맥+5 -100만",fame:"명성↑ 성과-3",invest:"현금 25% 투자",family:"일상↑ 번아웃-6",friends:"일상↑ 번아웃-6",rest:"번아웃-15",part:"+300만 번아웃+5",club:"인맥+4 평판+2"};
 function actKey(s,k){ const a=ACTIONS[s.track].find(x=>x[0]===k); return a?a[1]:k; }
 function signed(n,unit){ return (n>0?"+":"")+n+(unit||""); }
 function upcomingHtml(s,max){ const u=upcoming(s).slice(0,max||9); if(!u.length) return "";
   return `<div class="upnext">${u.map(it=>`<div class="up-item"><p class="up-h"><b>${esc(it.when)}</b> ${esc(it.title)}</p><ul>${it.lines.map(l=>`<li class="${l.ok?"ok":"no"}">${esc(l.t)}</li>`).join("")}</ul></div>`).join("")}</div>`; }
 function toastBand(){ const r=lastToast; if(!r) return "";
   return `<div class="resultbar"><button class="x" data-act="toast-close" aria-label="닫기">×</button><p><span class="muted">방금</span> <b>${esc(r.title)}</b> ${esc(r.text)}</p>${Object.keys(r.delta||{}).length?`<div class="chips">${chipList(r.delta)}</div>`:""}${r.shame?`<p class="shame-note">업무 수첩에만 남는다: ${esc(r.shame)}</p>`:""}</div>`; }
+/* 12판: 올해의 사정 띠와 행동 카드의 화살표 */
+function situBand(s){ if(!s.nextSitu) return "";
+  return `<div class="situ"><p><span class="when">${situFresh(s)?"올해와 내년":"올해까지"}</span> <b>${esc(situName(s,s.situ))}</b> <span>${esc(situText(s,s.situ))}</span></p><p class="next"><span class="when">그다음</span> <b>${esc(situName(s,s.nextSitu))}</b> <span>${esc(situText(s,s.nextSitu))}</span></p></div>`; }
+function situMark(s,k){ const d=situOf(s), m=d.m[k]; if(k==="invest"&&d.luck) return `<span class="mk up">▲ 운이 좋은 때</span>`; return m==null?"":`<span class="mk ${m>1?"up":"dn"}">${m>1?"▲":"▼"} ×${m}</span>`; }
 function desk(s){
   const acts=actionsOf(s), planning=s.phase==="alloc", plan=planning?draft:(s.planView||[]), left=s.slots-draft.length, notes=slotNotes(s), rot=["-1.5deg","1deg","-.5deg","1.6deg","-1deg"];
   const pv=planning&&!s.onLeave&&left<=0?previewAlloc(s,counts(draft)):null;
@@ -310,14 +314,16 @@ function desk(s){
     ${warn?`<p class="warnline">${esc(warn)}</p>`:""}
     ${planning&&s.planNote&&!s.onLeave?`<p class="small plannote">${esc(s.planNote)}</p>`:""}
     ${s.onLeave?`<p class="small">올해는 쉰다. 아무것도 하지 않아도 된다.</p>`:`
+    ${planning?situBand(s):""}
     <div class="slots">${Array.from({length:planning?s.slots:Math.max(plan.length,1)},(_,i)=>{ const k=planning?plan[i]:(plan[i]||[])[0]; if(!k) return `<div class="slot"><em>${QUARTER.at(Math.min(i,4))}</em>비어 있음</div>`;
       const label=planning?((acts.find(x=>x[0]===k)||[])[1]||k):plan[i][1];
       if(!planning) return `<div class="slot filled" style="--pc:${PCOLOR[ACT_COLOR[k]]};--r:${rot.at(i)}"><em>${QUARTER.at(Math.min(i,4))}</em>${esc(label)}</div>`;
-      return `<button class="slot filled ${i===draft.length-1&&draft.justAdded?"new":""}" data-act="unslot" data-i="${i}" style="--pc:${PCOLOR[ACT_COLOR[k]]};--r:${rot.at(i)}" aria-label="${QUARTER.at(Math.min(i,4))} ${esc(label)} 빼기"><em>${QUARTER.at(Math.min(i,4))}</em>${esc(label)}</button>`; }).join("")}</div>
+      const nth=plan.slice(0,i).filter(x=>x===k).length, pct=nth?Math.round(repeatEff(k,nth)*100):0;
+      return `<button class="slot filled ${i===draft.length-1&&draft.justAdded?"new":""}" data-act="unslot" data-i="${i}" style="--pc:${PCOLOR[ACT_COLOR[k]]};--r:${rot.at(i)}" aria-label="${QUARTER.at(Math.min(i,4))} ${esc(label)}${pct?" "+pct+"%":""} 빼기"><em>${QUARTER.at(Math.min(i,4))}</em>${esc(label)}${pct?`<i class="pct">${pct}%</i>`:""}</button>`; }).join("")}</div>
     <div class="handrow">${acts.map(a=>{ const n=draft.filter(x=>x===a[0]).length, cant=left<=0||(a[0]==="invest"&&s.stats.money<500);
-      let sub=SHORT[actKey(s,a[0])]||a[2]; if(a[0]==="craft") sub="진행 "+Math.min(s.prog,4)+"/4"; if(a[0]==="invest"&&s.stats.money<500) sub="현금 500만 필요";
-      return `<button class="pc" data-act="add" data-k="${a[0]}" style="--pc:${PCOLOR[ACT_COLOR[a[0]]]}" title="${esc(a[2])}" ${cant?"disabled":""}>${n?`<span class="cnt">${n}</span>`:""}<b>${a[1]}</b><small>${esc(sub)}</small></button>`; }).join("")}</div>`}
-    ${pv?`<p class="preview"><span class="muted">이 계획이면</span>${pv.grade?` <b>평가 ${pv.grade} 예상</b>`:""} <span class="${pv.burn>0?"dn":"up"}">번아웃 ${signed(pv.burn)}</span> <span class="${pv.life<0?"dn":"up"}">일상 ${signed(pv.life)}</span>${pv.money?` <span class="${pv.money<0?"dn":"up"}">현금 ${pv.money<0?"-":"+"}${wonShort(Math.abs(pv.money))}</span>`:""}${pv.notes.length?` <span class="muted">(${esc(pv.notes.join(", "))})</span>`:""}</p>`:""}
+      let sub=SHORT[actKey(s,a[0])]||a[2]; if(a[0]==="craft") sub="진행 "+progText(s); if(a[0]==="invest"&&s.stats.money<500) sub="현금 500만 필요";
+      return `<button class="pc" data-act="add" data-k="${a[0]}" style="--pc:${PCOLOR[ACT_COLOR[a[0]]]}" title="${esc(a[2])}" ${cant?"disabled":""}>${n?`<span class="cnt">${n}</span>`:""}<b>${a[1]}</b>${situMark(s,a[0])}<small>${esc(sub)}</small></button>`; }).join("")}</div>`}
+    ${pv?`<p class="preview"><span class="muted">이 계획이면</span>${pv.grade?` <b>평가 ${pv.grade} 예상</b>`:""} <span class="${pv.burn>0?"dn":"up"}">번아웃 ${signed(pv.burn)}</span> <span class="${pv.life<0?"dn":"up"}">일상 ${signed(pv.life)}</span>${pv.money?` <span class="${pv.money<0?"dn":"up"}">현금 ${pv.money<0?"-":"+"}${wonShort(Math.abs(pv.money))}</span>`:""}${pv.notes.length?` <span class="muted">(${esc(pv.notes.join(", "))})</span>`:""}${pv.rut?` <span class="rut">${esc(pv.rut)}</span>`:""}</p>`:""}
     <div class="desk-btns">
       <button class="gbtn ${left<=0||s.onLeave?"ready":""}" data-act="commit" ${left>0&&!s.onLeave?"disabled":""}>${s.onLeave?"한 해 쉬기":left>0?left+"칸 더 채우기":"한 해 보내기"}</button>
       <button class="gbtn alt" data-act="ff" ${left>0||s.onLeave?"disabled":""}>사건까지 넘기기</button>
@@ -798,7 +804,7 @@ function act(a,b){
     if(working(S)&&S.track!=="free"&&!S.onLeave&&draft.indexOf("work")<0&&!S.noWorkOk){ confirmNoWork=true; SFX.tap(); render(); return; }
     SFX.page(); lastToast=null; S.planView=draft.map(k=>[k,(actionsOf(S).find(x=>x[0]===k)||[])[1]||k]); S.ffLog=[]; commitAlloc(S,counts(draft)); draft=[]; let n=1;
     let m0=S.stats.money;
-    while(n<10&&S.phase==="alloc"&&!S.onLeave&&!S.flashes.length&&S.stats.burn<75&&!(m0>=0&&S.stats.money<0)){ const al=autoAlloc(S); if(!al) break; m0=S.stats.money; commitAlloc(S,al); n++; }
+    while(n<10&&S.phase==="alloc"&&!situFresh(S)&&!S.onLeave&&!S.flashes.length&&S.stats.burn<75&&!(m0>=0&&S.stats.money<0)){ const al=autoAlloc(S); if(!al) break; m0=S.stats.money; commitAlloc(S,al); n++; }
     const log=S.ffLog||[]; S.ffLog=null; afterStep(); if(log.length>1&&S.phase==="alloc"){ recent=log; slipClosed=false; slipMini=false; log.forEach((m,i)=>SFX.stamp(.1+i*.11)); }
   }
   else if(a==="choose"){ M.cards[S.current]=1; choose(S,+b.dataset.i); lastToast=null; autoResult(); afterStep(); saveMeta(); }
