@@ -13,7 +13,19 @@ const RULES = {
   craft:[[30,0],[50,0],[65,1],[78,2],[90,3]],
   fame:[15,35,55,75,88],
   wealth:[5000,30000,100000,300000,700000],
-  lifeYears:[5,12,19,26,33]
+  lifeYears:[5,12,19,26,33],
+  repeat:[1,0.7,0.4,0.2,0.1], repeatFamily:[1,0.9,0.75,0.6,0.5], // 한 해에 같은 행동 n번째 칸 (다섯째는 야근 칸)
+  rut:{free:1,step:0.15,max:5,burn:2} // 같은 계획: 둘째 해까지 그대로, 셋째 해부터 15%씩 최대 60%. 이어 가는 해마다 번아웃 -2
+};
+/* 12판: 두 해마다 내 자리에 생기는 사정. m은 행동 배율, luck은 투자 운, biz는 창업했을 때의 이름 */
+const SITU={
+  none:{n:"평소",w:25,m:{}},
+  big:{n:"큰 프로젝트",biz:"큰 주문",w:12.5,m:{work:1.6,rest:0.6,family:0.6}},
+  move:{n:"인사 이동철",biz:"업계 모임철",w:12.5,m:{network:2,work:0.7}},
+  quiet:{n:"조용한 때",w:12.5,m:{study:1.6,craft:2,fame:0.5}},
+  buzz:{n:"세간의 관심",w:12.5,m:{fame:2,craft:0.5}},
+  market:{n:"장이 서는 때",w:12.5,m:{work:0.8},luck:0.15},
+  home:{n:"집안에 일이 있는 때",w:12.5,m:{family:1.6,work:0.8}}
 };
 const STAT={skill:"능력",rep:"평판",net:"인맥",fame:"명성",life:"일상",burn:"번아웃",money:"현금",assets:"집·자산",pp:"승진 점수"};
 const PATHS={org:"조직",craft:"장인",biz:"창업",fame:"명성",wealth:"자산",life:"삶"};

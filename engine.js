@@ -160,35 +160,49 @@ function beginYear(s){
   s.onLeave=false;
   if(s.leaveNext){ s.leaveNext=false; s.onLeave=true; s.slots=0; }
   else s.slots=slotsOf(s);
+  s.situN=(s.situN||0)+1;
+  if(situFresh(s)){ s.situ=s.nextSitu||drawSitu(s); s.nextSitu=drawSitu(s); }
   s.phase="alloc";
 }
+/* ---- 12판: 올해의 사정, 몰아넣기, 익숙함 ---- */
+function drawSitu(s){ return wpick(s,Object.keys(SITU),k=>SITU[k].w); }
+function situOf(s){ return SITU[s.situ]||SITU.none; }
+function situFresh(s){ return s.situN%2===1; } // 사정이 새로 정해진 해
+function planKey(al){ return al?Object.keys(al).filter(k=>al[k]).sort().map(k=>k+al[k]).join():""; }
+/* 같은 계획을 이어 온 해. 0은 새 계획, 1은 둘째 해, 2는 셋째 해 */
+function nextRut(s,al){ return !s.onLeave&&s.lastAllocTrack===s.track&&planKey(al)!==""&&planKey(al)===planKey(s.lastAlloc)?Math.min(RULES.rut.max,(s.rut||0)+1):0; }
+function rutEff(s,k){ return k==="rest"||k==="family"?1:1-RULES.rut.step*Math.max(0,(s.rut||0)-RULES.rut.free); }
+function repeatEff(k,i){ const a=k==="family"?RULES.repeatFamily:RULES.repeat; return a[Math.min(a.length-1,i)]; }
+/* i번째 칸(0부터)에 넣은 행동 k의 배율. 행동으로 느는 것에만 곱하고, 드는 돈과 늘어나는 번아웃에는 곱하지 않는다 */
+function actEff(s,k,i){ const m=situOf(s).m[k]; return (m==null?1:m)*repeatEff(k,i)*rutEff(s,k); }
 function actionsOf(s){ return ACTIONS[s.track].filter(a=>a[0]!=="invest"||s.age>=25).map(a=>[a[0],a[0]==="craft"?opusOf(s):A[a[1]][0],A[a[1]][1]]); }
 
 function commitAlloc(s,alloc){
+  s.rut=nextRut(s,alloc); if(s.rut) addBurn(s,-RULES.rut.burn,true);
   s.lastAlloc=Object.assign({},alloc); s.lastAllocTrack=s.track; s.summary=null;
   const sk=s.stats.skill, n=k=>alloc[k]||0, c=s.counters;
   if(s.onLeave){ addBurn(s,-12,true); s.stats.life+=6; logAdd(s,"한 해를 쉬었다"); }
   for(let i=0;i<n("work");i++){
-    if(s.track==="free") s.freeWork++; else s.yearPerf+=10*(0.5+sk/100);
+    if(s.track==="free") s.freeWork+=actEff(s,"work",i); else s.yearPerf+=10*(0.5+sk/100)*actEff(s,"work",i);
     let b=8; if(has(s,"steel")) b*=0.75; if(perk(s,"night")) b*=0.7; if(s.track==="career"&&s.boss==="overtime") b+=2; addBurn(s,b);
   }
-  for(let i=0;i<n("study");i++){ addSkill(s,studyGain(s)); addBurn(s,3); s.studied=true; }
-  for(let i=0;i<n("network");i++){ s.stats.net+=5*(has(s,"talk")?1.5:1)*(perk(s,"mad")?1.5:1); s.stats.rep+=1; s.stats.money-=100; }
+  for(let i=0;i<n("study");i++){ addSkill(s,studyGain(s)*actEff(s,"study",i)); addBurn(s,3); s.studied=true; }
+  for(let i=0;i<n("network");i++){ const f=actEff(s,"network",i); s.stats.net+=5*(has(s,"talk")?1.5:1)*(perk(s,"mad")?1.5:1)*f; s.stats.rep+=f; s.stats.money-=100; }
   for(let i=0;i<n("fame");i++){
-    let g=(2+sk/35+s.stats.rep/80)*(perk(s,"speaker")?1.5:1); if(s.stats.fame>=75) g*=0.5; else if(s.stats.fame>=50) g*=0.75; s.stats.fame+=g;
+    let g=(2+sk/35+s.stats.rep/80)*(perk(s,"speaker")?1.5:1); if(s.stats.fame>=75) g*=0.5; else if(s.stats.fame>=50) g*=0.75; s.stats.fame+=g*actEff(s,"fame",i);
     if(s.track==="career") s.yearPerf-=3; addBurn(s,3);
   }
-  for(let i=0;i<n("craft");i++){ s.prog++; addSkill(s,1); addBurn(s,4); s.studied=true; }
-  for(let i=0;i<n("club");i++){ s.stats.net+=4*(has(s,"talk")?1.5:1); s.stats.rep+=2; addBurn(s,2); }
-  for(let i=0;i<n("part");i++){ s.stats.money+=300; s.stats.net+=1; addBurn(s,5); }
-  for(let i=0;i<n("family");i++){ let g=Math.max(1,8*(1-s.stats.life/120)); if(perk(s,"family")) g*=2; if(perk(s,"calm")) g*=1.4; if(has(s,"workaholic")) g*=0.7; s.stats.life+=g; addBurn(s,-6); }
-  for(let i=0;i<n("rest");i++) addBurn(s,s.age>=45?-12:-15);
+  for(let i=0;i<n("craft");i++){ const f=actEff(s,"craft",i); s.prog=Math.round((s.prog+f)*100)/100; addSkill(s,f); addBurn(s,4); s.studied=true; }
+  for(let i=0;i<n("club");i++){ const f=actEff(s,"club",i); s.stats.net+=4*(has(s,"talk")?1.5:1)*f; s.stats.rep+=2*f; addBurn(s,2); }
+  for(let i=0;i<n("part");i++){ const f=actEff(s,"part",i); s.stats.money+=300*f; s.stats.net+=f; addBurn(s,5); }
+  for(let i=0;i<n("family");i++){ let g=Math.max(1,8*(1-s.stats.life/120)); if(perk(s,"family")) g*=2; if(perk(s,"calm")) g*=1.4; if(has(s,"workaholic")) g*=0.7; const f=actEff(s,"family",i); s.stats.life+=g*f; addBurn(s,-6*f); }
+  for(let i=0;i<n("rest");i++) addBurn(s,(s.age>=45?-12:-15)*actEff(s,"rest",i));
   for(let i=0;i<n("invest");i++){
     if(s.stats.money<500) break;
-    const stake=Math.max(500,Math.round(s.stats.money*0.25));
-    let r=rnd(s); if(has(s,"gullible")) r-=0.1; if(has(s,"lucky")) r+=0.04; if(eraKind(s)==="recession") r-=0.12; if(eraKind(s)==="bubble") r+=0.06;
+    const stake=Math.max(500,Math.round(s.stats.money*0.25*repeatEff("invest",i))); // 몰아넣으면 거는 돈이 준다
+    let r=rnd(s)+(situOf(s).luck||0); if(has(s,"gullible")) r-=0.1; if(has(s,"lucky")) r+=0.04; if(eraKind(s)==="recession") r-=0.12; if(eraKind(s)==="bubble") r+=0.06;
     let m=r<0.18?-0.6:r<0.40?-0.2:r<0.70?0.15:r<0.90?0.4:r<0.98?1.2:4;
-    if(m>0&&perk(s,"compound")) m*=1.25;
+    if(m>0&&perk(s,"compound")) m*=1.25; if(m>0) m*=rutEff(s,"invest"); // 익숙함은 이익만 줄인다
     const d=Math.round(stake*m); s.stats.money+=d;
     logAdd(s,d>0?"투자 수익 "+won(d):"투자 손실 "+won(-d),m<=-0.6);
   }
