@@ -345,7 +345,7 @@ function found(s,startStage,free,label){
   if(s.track==="career"){ s.prevCareerStage=s.stage; s.careerStage=s.stage; }
   if(!free) s.stats.money-=j.cost;
   s.track="founder"; s.stage=startStage; s.pp=0; s.counters.yearsAtStage=0; s.counters.founded++; s.boss=""; s.salary=0; s.counters.tenure=0;
-  s.company=label||(s.name.slice(1)+pick(s,j.mine)); s.companyMult=1; s.flags.founder=true;
+  s.firmCash=0; s.company=label||(s.name.slice(1)+pick(s,j.mine)); s.companyMult=1; s.flags.founder=true;
   s.firm={name:s.company,job:s.job,from:yearOf(s),to:null,top:startStage,status:"open"};
   if(s.rival&&s.rival.status==="same") s.rival.status="other";
   resumeAdd(s,s.company+" 창업"); cardIssue(s); mark(s,"biz",s.company+" 창업"); flash(s,"found",s.company,"대표 "+s.name+". 오늘부터 월급을 주는 쪽이다.");
@@ -363,7 +363,7 @@ function doAct(s,a){
   else if(a==="switch_job"){ const pool=Object.keys(JOBS).filter(k=>k!==s.job&&!JOBS[k].needUniv&&jobOpen(k,yearOf(s))), offer=[]; while(offer.length<3&&pool.length){ const k=pick(s,pool); pool.splice(pool.indexOf(k),1); offer.push(k); } s.switchOffer=offer; s.queue.unshift("switch_pick"); }
   else if(a.indexOf("switch_to:")===0){ s.job=a.slice(10); if(s.everJoined){ s.careerStage=Math.max(1,s.careerStage-1); s.stats.skill*=0.6; } join(s,"small"); s.switchOffer=null; s.pendingText=JOBS[s.job].name+" 분야에서 다시 시작한다."; }
   else if(a==="retire_self"){ s.ending="self"; logAdd(s,"스스로 자리에서 내려왔다"); }
-  else if(a==="close_biz"){ firmEnd(s,"closed"); resumeAdd(s,s.company+" 정리"); mark(s,"bad",s.company+" 정리"); if(s.stats.money<0) s.stats.money=Math.round(s.stats.money*0.5); s.track="rest"; s.stage=0; s.careerStage=Math.max(1,s.prevCareerStage||1); cardIssue(s); offerRetire(s); }
+  else if(a==="close_biz"){ firmEnd(s,"closed"); resumeAdd(s,s.company+" 정리"); mark(s,"bad",s.company+" 정리"); if(s.stats.money<0) s.stats.money=Math.round(s.stats.money*0.5); vaultOut(s); s.track="rest"; s.stage=0; s.careerStage=Math.max(1,s.prevCareerStage||1); cardIssue(s); offerRetire(s); }
   else if(a==="poached"){ s.counters.jobChanges++; let c=pick(s,j.big); if(c===s.company) c=pick(s,j.big); s.company=c; s.companyMult=1.2; s.stage=Math.min(5,s.stage+1); s.pp=0; s.salary=Math.max(Math.round(s.salary*1.3),Math.round(RULES.salary[s.stage]*j.rate*1.2)); makeBoss(s); s.counters.yearsAtStage=0; s.counters.tenure=0; resumeAdd(s,c+" 이직 ("+j.titles[s.stage]+")"); cardIssue(s); mark(s,"job",c+" 스카우트"); }
   else if(a==="go_free"){ if(s.track==="school") resumeAdd(s,EDU[s.edu]+" 졸업"); leaveWork(s); s.track="free"; s.stage=0; s.company=""; if(s.rival&&s.rival.status==="same") s.rival.status="other"; resumeAdd(s,j.free+"로 독립"); cardIssue(s); mark(s,"job","프리랜서 독립"); }
   else if(a==="fri_refuse"){ if(s.boss==="overtime"){ s.stats.rep-=4; s.pendingText="월요일 아침, 상사의 표정이 보고서보다 먼저 왔다."; } else s.pendingText="월요일에 해도 아무 일 없었다."; }
@@ -383,7 +383,7 @@ function doAct(s,a){
   else if(a==="take_invest") s.stats.money+=unit*2;
   else if(a==="mortgage"){ s.stats.money+=Math.round(s.assets*0.6); s.assets=Math.round(s.assets*0.4); }
   else if(a==="loanshark"){ s.stats.money+=Math.round(unit*0.4); s.flags.loanshark=(s.flags.loanshark||0)+Math.round(unit*0.6); }
-  else if(a==="sell"){ firmEnd(s,"sold"); s.stats.money+=unit*3; resumeAdd(s,s.company+" 매각"); s.track="career"; s.stage=5; s.pp=0; s.company=pick(s,j.big); s.companyMult=1.2; s.salary=Math.round(RULES.salary[5]*j.rate*1.2); makeBoss(s); s.counters.yearsAtStage=0; s.counters.tenure=0; resumeAdd(s,s.company+" 합류 ("+j.titles[5]+")"); cardIssue(s); offerRetire(s); }
+  else if(a==="sell"){ firmEnd(s,"sold"); s.stats.money+=unit*3; vaultOut(s); resumeAdd(s,s.company+" 매각"); s.track="career"; s.stage=5; s.pp=0; s.company=pick(s,j.big); s.companyMult=1.2; s.salary=Math.round(RULES.salary[5]*j.rate*1.2); makeBoss(s); s.counters.yearsAtStage=0; s.counters.tenure=0; resumeAdd(s,s.company+" 합류 ("+j.titles[5]+")"); cardIssue(s); offerRetire(s); }
   else if(a==="peak"){ s.stage=6; s.pp=0; if(s.track==="founder"&&s.firm) s.firm.top=6; if(s.track==="career") s.salary=Math.round(RULES.salary[6]*j.rate*s.companyMult); resumeAdd(s,titleOf(s)+" 취임"); cardIssue(s); checkPeaks(s); }
   else if(a==="retire_now") s.ending="clear";
   else if(a==="marry"){ mark(s,"life","결혼"); s.flags.married=true; delete s.flags.partner; delete s.flags.divorced; logAdd(s,"결혼했다"); }
@@ -399,21 +399,26 @@ function doAct(s,a){
   else if(a==="coin_lose"){ const st=Math.round(Math.max(0,s.stats.money)*0.3); s.stats.money-=st; }
   else if(a==="cap_up"){ s.flags.cap_up=true; }
 }
+/* ---- 12판: 회사 금고. 흑자의 일부만 내 돈이 되고, 회사가 쓰는 돈은 금고에서 먼저 나간다 ---- */
+function vault(s){ return s.track==="founder"&&s.firmCash||0; }
+function firmEarn(s,x){ const mine=Math.round(x*RULES.dividend); s.stats.money+=mine; s.firmCash=(s.firmCash||0)+x-mine; }
+function firmSpend(s,x){ const v=Math.min(s.firmCash||0,x); s.firmCash=(s.firmCash||0)-v; s.stats.money-=x-v; }
+function vaultOut(s){ s.stats.money+=Math.round((s.firmCash||0)*RULES.vaultBack); s.firmCash=0; }
 function promoNeed(s){ return RULES.promo[s.stage]; }
 function promoMin(s){ if(s.track==="founder") return RULES.bizNeed[s.stage]||{}; const p=promoNeed(s); return p?p.min:{}; }
-function promoLack(s){ const m=promoMin(s), l=[]; for(const k in m) if(s.stats[k]<m[k]) l.push(STAT[k]+" "+m[k]); if(s.track==="founder"&&s.stage<6&&s.stats.money<RULES.profitUnit[s.stage]*0.5) l.push("현금 "+won(RULES.profitUnit[s.stage]*0.5)); return l; }
+function promoLack(s){ const m=promoMin(s), l=[]; for(const k in m) if(s.stats[k]<m[k]) l.push(STAT[k]+" "+m[k]); if(s.track==="founder"&&s.stage<6&&s.stats.money+vault(s)<RULES.profitUnit[s.stage]*0.5) l.push("현금 "+won(RULES.profitUnit[s.stage]*0.5)); return l; }
 function promoReady(s){ const p=promoNeed(s); if(!p||s.pp<p.pp) return false; return promoLack(s).length===0; }
 function eraOne(er,s){ if(!er) return 1; let m=er.perf[s.job]; if(m==null) m=er.def==null?1:er.def; return m; }
 function eraMult(s){ let m=eraOne(s.era&&eraDef(s.era),s)*eraOne(s.fixed&&fixedEra(s.fixed),s); return m<1&&perk(s,"crisis")?1:m; }
 function won(n){ const a=Math.abs(Math.round(n)), sign=n<0?"-":""; if(a>=10000){ const e=Math.floor(a/10000), m=a%10000; return sign+e.toLocaleString("ko-KR")+"억"+(m?" "+m.toLocaleString("ko-KR")+"만":"")+" 원"; } return sign+a.toLocaleString("ko-KR")+"만 원"; }
 function ranksNow(s){
-  const r={org:0,craft:0,biz:0,fame:0,wealth:0,life:0}, nw=networth(s);
+  const r={org:0,craft:0,biz:0,fame:0,wealth:0,life:0}, nw=networth(s), pl=RULES.pillar;
   if(s.track==="career") r.org=Math.max(0,Math.min(5,s.stage-1));
   if(s.track==="founder") r.biz=Math.max(0,Math.min(5,s.stage-1));
-  RULES.craft.forEach((c,i)=>{ if(s.stats.skill>=c[0]&&s.mp>=c[1]) r.craft=i+1; });
-  RULES.fame.forEach((c,i)=>{ if(s.stats.fame>=c&&(i<4||s.flags.hit)) r.fame=i+1; });
+  RULES.craft.forEach((c,i)=>{ if(s.stats.skill>=c[0]&&s.mp>=c[1]&&(i<4||s.stats.rep>=pl.craftRep)) r.craft=i+1; });
+  RULES.fame.forEach((c,i)=>{ if(s.stats.fame>=c&&(i<4||(s.flags.hit&&s.mp>=pl.fameMp))) r.fame=i+1; });
   RULES.wealth.forEach((c,i)=>{ if(nw>=c) r.wealth=i+1; });
-  RULES.lifeYears.forEach((c,i)=>{ if(s.lifeYears>=c&&(i<4||s.stats.life>=80)) r.life=i+1; });
+  RULES.lifeYears.forEach((c,i)=>{ if(s.lifeYears>=c&&(i<4||(s.stats.life>=80&&nw>=pl.lifeNw&&s.stats.net>=pl.lifeNet))) r.life=i+1; });
   return r;
 }
 function rankName(s,p,n){
@@ -475,7 +480,7 @@ function yearEnd(s){
     if(s.stage<6) s.pp+=g[2]; st.rep+=g[4];
     const vol=0.55+rnd(s)*0.9;
     let profit=RULES.profitUnit[s.stage]*(perf-18)/20*(perf>18?vol:1)*(1+st.fame/200)*(s.flags.with_rival?1.15:1)*(perk(s,"eye")?1.2:1);
-    profit=Math.round(profit-1000); st.money+=profit;
+    profit=Math.round(profit-1000); if(profit>0) firmEarn(s,profit); else firmSpend(s,-profit);
     push(profit>=0?"올해 남긴 돈 "+won(profit):"올해 적자 "+won(-profit));
     logAdd(s,"결산 "+g[0]+", "+(profit>=0?"흑자 ":"적자 ")+won(Math.abs(profit)),profit<0);
   } else if(s.track==="free"&&!s.onLeave){
@@ -525,7 +530,7 @@ function yearEnd(s){
         let p=RULES.promoTO[s.stage]+(st.net-50)*0.4+(perk(s,"politics")?15:0); const rv=s.rival&&s.rival.status==="same"&&s.rival.stage===s.stage; if(rv) p-=10;
         ok=rnd(s)*100<p;
         if(!ok){ s.pp=Math.floor(need/2); logAdd(s,"승진 심사에서 누락됐다",true); push("승진 심사 누락. 자리는 하나였다."+(rv?" 동기 "+s.rival.name+"이 먼저 올라갔다.":"")); if(rv){ s.rival.stage++; s.rival.pp=0; } flash(s,"miss","승진 누락",rv?"동기 "+s.rival.name+"이 그 자리에 갔다. 승진 점수가 절반으로 줄었다.":"자리는 하나였다. 승진 점수가 절반으로 줄었다."); }
-      } else { st.money-=Math.round(RULES.profitUnit[s.stage]*0.3); }
+      } else firmSpend(s,Math.round(RULES.profitUnit[s.stage]*0.3));
       if(ok){ s.stage++; s.pp=0; c.yearsAtStage=-1; if(s.track==="founder"&&s.firm) s.firm.top=Math.max(s.firm.top,s.stage);
         if(s.track==="career") s.salary=Math.max(Math.round(s.salary*1.1),Math.round(RULES.salary[s.stage]*j.rate*s.companyMult));
         sum.promo=titleOf(s); resumeAdd(s,(s.track==="career"?titleOf(s)+" 승진":"회사 성장: "+titleOf(s))); logAdd(s,titleOf(s)+(s.track==="career"?" 승진":" 단계로 성장")); cardIssue(s); mark(s,"up",titleOf(s)); if(s.stage<6) flash(s,"promo",titleOf(s),s.track==="career"?s.company:"회사가 한 단계 컸다"); }
@@ -535,10 +540,10 @@ function yearEnd(s){
   }
   if(working(s)){ c.yearsAtStage++; c.tenure++; if(s.stage===3&&s.track==="career"&&c.yearsAtStage>c.maxStay) c.maxStay=c.yearsAtStage; if(s.stage>=s.bestStage||!s.bestTitle){ s.bestStage=s.stage; s.bestTitle=titleOf(s); } }
   /* 창업 실패와 파산 */
-  if(s.track==="founder"&&st.money<-Math.max(6000,RULES.profitUnit[s.stage])){
+  if(s.track==="founder"&&st.money+vault(s)<-Math.max(6000,RULES.profitUnit[s.stage])){
     if(s.flags.closed_once){ s.ending="bankrupt"; }
     else{ firmEnd(s,"closed"); s.flags.closed_once=true; logAdd(s,s.company+" 폐업. 간판을 직접 내렸다",true); mark(s,"bad",s.company+" 폐업"); flash(s,"closed",s.company+" 폐업","빚을 정리하고 다시 구직한다. 재기는 한 번뿐이다."); resumeAdd(s,s.company+" 정리"); push(s.company+" 폐업. 빚을 정리하고 다시 구직한다. 재기는 한 번뿐이다.");
-      s.track="rest"; s.stage=0; st.money=-1000; st.life-=10; s.careerStage=Math.max(1,s.prevCareerStage||1); cardIssue(s); }
+      s.track="rest"; s.stage=0; s.firmCash=0; st.money=-1000; st.life-=10; s.careerStage=Math.max(1,s.prevCareerStage||1); cardIssue(s); }
   }
   if(s.track!=="founder"&&networth(s)<-20000) s.ending="bankrupt";
   /* 동기 */

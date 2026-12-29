@@ -20,7 +20,7 @@ function after(s,al){ s.age=s.nextPerk=35; s.perks=s.perks||[]; G.commitAlloc(s,
   for(const k in want) ok('확률 '+k,near(n[k]/400,k==='none'?25:12.5,.8),n[k]/400);
   const b=G.newRun(7,'',[]); const seq=[]; for(let i=0;i<8;i++){ const pn=b.nextSitu, fresh=i%2===0; G.beginYear(b); seq.push(b.situ); if(fresh&&i) ok('예고한 사정이 온다',b.situ===pn); }
   for(let i=0;i<8;i+=2) ok('두 해 동안 그대로',seq[i]===seq[i+1],seq); }
-/* 투자 운: 같은 씨앗에서 결과 난수에 +0.15 */
+/* 투자 운: 같은 씨앗에서 견준다 */
 { let up=0,dn=0; for(let i=0;i<3000;i++){ const a=after(person({seed:i*7919}),{invest:1,rest:3}).stats.money, b=after(person({seed:i*7919,situ:'market'}),{invest:1,rest:3}).stats.money; if(b>a) up++; if(b<a) dn++; }
   ok('장이 서는 때 투자는 나빠지지 않는다',dn===0,dn); ok('장이 서는 때 투자가 좋아진다',up>500,up); }
 
@@ -41,5 +41,25 @@ function after(s,al){ s.age=s.nextPerk=35; s.perks=s.perks||[]; G.commitAlloc(s,
   ok('처지가 바뀌면 새 계획',after(person({lastAlloc:al,lastAllocTrack:'founder',rut:3}),al).rut===0);
   let g=0,l=0; for(let i=0;i<300;i++){ const q={invest:1,rest:3}, f=r=>after(person({seed:i*7919,lastAlloc:q,lastAllocTrack:'career',rut:r}),q).stats.money-10000, a=f(0), z=f(4); if(a>0){ if(!near(z,a*.4,1)) g++; } else if(z!==a) l++; }
   ok('투자 이익은 줄고 손실은 그대로',g===0&&l===0,[g,l]); }
+
+/* 4. 정점의 두 기둥 */
+{ const top=(p,o)=>G.ranksNow(person(o))[p];
+  const c=(rep,mp)=>top('craft',{mp:mp,stats:{skill:90,rep:rep}}); ok('장인 평판 55',c(55,3)===5&&c(54,3)===4,[c(55,3),c(54,3)]);
+  const f=(mp,fame)=>top('fame',{mp:mp,flags:{hit:true},stats:{fame:fame}}); ok('명성 대표 업적 1',f(1,88)===5&&f(0,88)===4&&f(0,75)===4,[f(1,88),f(0,88)]);
+  const l=(nw,net)=>top('life',{lifeYears:33,stats:{life:80,money:nw,net:net}}); ok('삶 순자산과 인맥',l(15000,30)===5&&l(14999,30)===4&&l(15000,29)===4); }
+
+/* 5. 회사 돈과 내 돈 */
+{ const firm=(o={})=>person(Object.assign({track:'founder',stage:2,firm:{status:'open',top:2},firmCash:0,rival:null},o));
+  let win=0,lose=0; for(let i=0;i<60;i++){ const s=firm({seed:i*7919,yearPerf:40}); G.yearEnd(s); const p=s.stats.money-10000+s.firmCash; if(near(s.stats.money-10000,p*.15,1)&&s.firmCash>0) win++; }
+  ok('흑자의 15%만 내 돈',win===60,win);
+  const a=firm({yearPerf:0,firmCash:50000}); G.yearEnd(a); ok('적자는 금고에서 먼저',a.stats.money===10000&&a.firmCash<50000,[a.stats.money,a.firmCash]);
+  const b=firm({yearPerf:0,firmCash:100}), b2=firm({yearPerf:0,firmCash:0}); G.yearEnd(b); G.yearEnd(b2); ok('금고가 비면 내 돈에서',b.firmCash===0&&b.stats.money===b2.stats.money+100,[b.stats.money,b2.stats.money]);
+  const need=G.RULES.profitUnit[2]*.5, lack=(m,v)=>G.promoLack(firm({firmCash:v,stats:{money:m,net:99,rep:99,skill:99}})).length;
+  ok('현금 조건은 합쳐서',lack(need/2,need/2)===0&&lack(need/2,need/2-1)===1);
+  const g=firm({pp:7,yearPerf:40,firmCash:90000,stats:{net:80,rep:80,money:10000}}); G.yearEnd(g); ok('크는 돈은 금고에서',g.stage===3&&g.stats.money>=10000,[g.stage,g.stats.money]);
+  const s=firm({firmCash:40000}); G.doAct(s,'sell'); ok('팔면 금고의 절반',s.stats.money===10000+G.RULES.profitUnit[2]*3+20000&&s.firmCash===0,s.stats.money);
+  const c=firm({firmCash:40000}); G.doAct(c,'close_biz'); ok('접어도 금고의 절반',c.stats.money===30000&&c.firmCash===0,c.stats.money);
+  const debt=v=>{ const x=firm({yearPerf:40,firmCash:v,stats:{money:-30000}}); G.yearEnd(x); return x; };
+  ok('폐업은 내 돈과 금고를 합쳐서',debt(60000).track==='founder'&&debt(0).track==='rest'&&debt(0).firmCash===0); }
 
 console.log(bad?`${cnt}개 중 ${bad}개 틀림`:`${cnt}개 모두 맞음`); process.exit(bad?1:0);

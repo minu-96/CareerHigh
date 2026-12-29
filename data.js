@@ -15,7 +15,9 @@ const RULES = {
   wealth:[5000,30000,100000,300000,700000],
   lifeYears:[5,12,19,26,33],
   repeat:[1,0.7,0.4,0.2,0.1], repeatFamily:[1,0.9,0.75,0.6,0.5], // 한 해에 같은 행동 n번째 칸 (다섯째는 야근 칸)
-  rut:{free:1,step:0.15,max:5,burn:2} // 같은 계획: 둘째 해까지 그대로, 셋째 해부터 15%씩 최대 60%. 이어 가는 해마다 번아웃 -2
+  rut:{free:1,step:0.15,max:5,burn:2}, // 같은 계획: 둘째 해까지 그대로, 셋째 해부터 15%씩 최대 60%. 이어 가는 해마다 번아웃 -2
+  pillar:{craftRep:55,fameMp:1,lifeNw:15000,lifeNet:30}, // 5층에만 더하는 조건
+  dividend:0.15, vaultBack:0.5 // 회사 흑자에서 내 돈이 되는 몫, 회사를 팔거나 접을 때 받는 금고의 몫
 };
 /* 12판: 두 해마다 내 자리에 생기는 사정. m은 행동 배율, luck은 투자 운, biz는 창업했을 때의 이름 */
 const SITU={
@@ -24,7 +26,7 @@ const SITU={
   move:{n:"인사 이동철",biz:"업계 모임철",w:12.5,m:{network:2,work:0.7}},
   quiet:{n:"조용한 때",w:12.5,m:{study:1.6,craft:2,fame:0.5}},
   buzz:{n:"세간의 관심",w:12.5,m:{fame:2,craft:0.5}},
-  market:{n:"장이 서는 때",w:12.5,m:{work:0.8},luck:0.15},
+  market:{n:"장이 서는 때",w:12.5,m:{work:0.8},luck:0.12},
   home:{n:"집안에 일이 있는 때",w:12.5,m:{family:1.6,work:0.8}}
 };
 const STAT={skill:"능력",rep:"평판",net:"인맥",fame:"명성",life:"일상",burn:"번아웃",money:"현금",assets:"집·자산",pp:"승진 점수"};
