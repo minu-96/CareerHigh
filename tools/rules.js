@@ -66,6 +66,7 @@ function after(s,al){ s.age=s.nextPerk=35; s.perks=s.perks||[]; G.commitAlloc(s,
   const g=firm({pp:7,yearPerf:40,firmCash:90000,stats:{net:80,rep:80,money:10000}}); G.yearEnd(g); ok('크는 돈은 금고에서',g.stage===3&&g.stats.money>=10000,[g.stage,g.stats.money]);
   const s=firm({firmCash:40000}); G.doAct(s,'sell'); ok('팔면 금고의 절반',s.stats.money===10000+G.RULES.profitUnit[2]*3+20000&&s.firmCash===0,s.stats.money);
   const c=firm({firmCash:40000}); G.doAct(c,'close_biz'); ok('접어도 금고의 절반',c.stats.money===30000&&c.firmCash===0,c.stats.money);
+  const iv=firm(); G.doAct(iv,'take_invest'); ok('투자금은 금고로',iv.stats.money===10000&&iv.firmCash===G.RULES.profitUnit[2]*2,[iv.stats.money,iv.firmCash]);
   const debt=v=>{ const x=firm({yearPerf:40,firmCash:v,stats:{money:-30000}}); G.yearEnd(x); return x; };
   ok('폐업은 내 돈과 금고를 합쳐서',debt(60000).track==='founder'&&debt(0).track==='rest'&&debt(0).firmCash===0); }
 

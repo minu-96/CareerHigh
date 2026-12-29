@@ -392,7 +392,7 @@ function doAct(s,a){
   else if(a==="rival_leaves"){ if(s.rival) s.rival.status="founder"; }
   else if(a==="pay_unit") s.stats.money-=Math.round(unit*0.15);
   else if(a==="pay_small") s.stats.money-=Math.round(unit*0.06);
-  else if(a==="take_invest") s.stats.money+=unit*2;
+  else if(a==="take_invest"){ if(s.track==="founder") s.firmCash=(s.firmCash||0)+unit*2; else s.stats.money+=unit*2; }
   else if(a==="mortgage"){ s.stats.money+=Math.round(s.assets*0.6); s.assets=Math.round(s.assets*0.4); }
   else if(a==="loanshark"){ s.stats.money+=Math.round(unit*0.4); s.flags.loanshark=(s.flags.loanshark||0)+Math.round(unit*0.6); }
   else if(a==="sell"){ firmEnd(s,"sold"); s.stats.money+=unit*3; vaultOut(s); resumeAdd(s,s.company+" 매각"); s.track="career"; s.stage=5; s.pp=0; s.company=pick(s,j.big); s.companyMult=1.2; s.salary=Math.round(RULES.salary[5]*j.rate*1.2); makeBoss(s); s.counters.yearsAtStage=0; s.counters.tenure=0; resumeAdd(s,s.company+" 합류 ("+j.titles[5]+")"); cardIssue(s); offerRetire(s); }
